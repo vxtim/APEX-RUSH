@@ -1,0 +1,8 @@
+# Local game exports
+/ApexRush*.zip
+
+# Standalone browser test pages
+/*-check.html
+/check.html
+/room-run.html
+/test-room.html

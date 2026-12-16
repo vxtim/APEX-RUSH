@@ -1,0 +1,87 @@
+<!doctype html><html lang="ru"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Apex Rush — Красный каньон</title>
+<style>
+*{box-sizing:border-box;user-select:none;touch-action:none}body{margin:0;background:#202435;color:white;font:700 16px Arial,sans-serif;overflow:hidden;--y:#ffdf29;--gap:clamp(14px,3vw,48px)}#view{position:fixed;inset:0}main{position:fixed;inset:0;background:linear-gradient(#101b3055,transparent 23%,transparent 60%,#090c19aa);pointer-events:none}header,footer{position:absolute;left:var(--gap);right:var(--gap);display:flex;align-items:center;justify-content:space-between}header{top:var(--gap);align-items:flex-start}footer{bottom:var(--gap);align-items:flex-end}b,strong{font-weight:1000;font-style:italic;letter-spacing:-.06em}#brand{font-size:clamp(21px,3vw,46px);line-height:1;text-shadow:0 3px 8px #0003}em{color:var(--y)}#brand:before{content:"";display:inline-block;background:var(--y);width:.17em;height:.73em;transform:skew(-24deg);box-shadow:-.25em 0 var(--y),-.5em 0 var(--y);margin:0 .2em 0 .65em}small{display:block;font-size:11px;letter-spacing:.17em;text-transform:uppercase}#track{margin-top:9px;text-shadow:0 1px 4px #1118}.panel,button{background:#0b1024dc;border-radius:12px}#stats{position:absolute;left:50%;transform:translateX(-50%);display:flex;padding:13px 0;text-align:center}#stats div{padding:0 24px;border-left:1px solid #ffffff35}#stats div:first-child{border:0}#stats small{color:#bfc8da;margin-bottom:3px}#stats b{font-size:26px;font-variant-numeric:tabular-nums}button{pointer-events:auto;cursor:pointer;border:none;color:white;font:inherit;transition:filter .15s}button:hover{filter:brightness(1.24)}button:active{transform:scale(.96)}svg{width:23px;height:23px;fill:currentColor}nav{display:flex;gap:9px}nav button{width:48px;height:48px;display:grid;place-items:center}#map{width:clamp(135px,17vw,245px);filter:drop-shadow(0 3px 5px #0007)}#dash{text-align:right;transform:skew(-9deg);margin-right:10px}#speed{font-size:clamp(55px,7vw,110px);line-height:.96;letter-spacing:-.07em;font-weight:1000}#dash small{font-size:14px}#bar{margin:10px 0 17px;height:9px;width:clamp(135px,16vw,235px);background:#fff4;mask:repeating-linear-gradient(90deg,black 0 5%,transparent 5% 6.25%)}#fill{height:100%;background:var(--y)}#nitro{display:inline-block;width:65%;background:#ffffff47;height:7px;margin:0 0 3px 7px}#fuel{height:100%;background:#4eedff}#menu,#count{position:absolute;left:50%;transform:translateX(-50%);text-align:center;white-space:nowrap}#menu{bottom:5%}#start{background:var(--y);color:#111525;font-size:21px;font-weight:1000;font-style:italic;padding:17px 45px;box-shadow:0 5px 0 #c79a09;letter-spacing:-.03em}#hint{margin-top:21px;font-size:12px;text-shadow:0 2px 4px black}kbd{font:inherit;border:1px solid #fff9;padding:3px 6px;border-radius:5px;margin:0 5px 0 12px}#count{top:24%;font-size:90px;font-style:italic;font-weight:1000;text-shadow:0 4px 8px #0006}.modal{bottom:50%!important;transform:translate(-50%,50%)!important;padding:32px;background:#0b1024ed;border-radius:20px;box-shadow:0 0 0 100vmax #070b1e66}h1{margin:0 0 15px;font-style:italic}p{margin-bottom:25px}#restart{display:block;margin:18px auto 0;padding:10px 22px;background:#ffffff22}[hidden]{display:none!important}#touch{display:none}
+@media(max-width:900px){#hint{display:none}#stats div{padding:0 11px}#stats b{font-size:20px}small{font-size:9px}nav button{width:38px;height:38px}#start{font-size:16px;padding:14px 24px}#menu{bottom:8%}}
+@media(max-width:640px){#stats{top:53px}footer{bottom:17%}#map{width:110px}#bar{width:100px}#speed{font-size:44px}#dash small,#dash{font-size:11px}#track{font-size:8px}}
+@media(pointer:coarse){.playing #touch{position:absolute;bottom:12px;left:12px;right:12px;display:flex;gap:7px}.playing footer{bottom:88px}#touch button{height:62px;min-width:15%;background:#121729ad;font-size:19px}#touch button:last-child{background:#ffdf29db;color:black}#touch button:nth-child(3){margin-left:auto}#hint{display:none}}
+@media(max-height:520px){#map{width:94px}#speed{font-size:38px}#bar{margin:4px 0;width:105px}#dash,#dash small{font-size:11px}#track{display:none}#stats{top:0}#stats div{padding:0 8px}#stats{padding:6px 0}}
+#selector,#effect{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--gap) + 90px);text-align:center}
+#selector{display:flex;align-items:center;background:#0b1024ed;border-radius:14px;padding:6px;gap:6px}
+#selector div{position:relative;cursor:pointer}
+#variantPicker{display:block;margin:4px auto 0;pointer-events:auto;touch-action:auto;cursor:pointer;width:90%;background:#253353;color:white;font:700 13px Arial;border:1px solid #829ace80;border-radius:6px;padding:3px 6px;text-align:center}
+#variantPicker:hover,#variantPicker:focus{border-color:var(--y)}
+#routePicker{position:absolute;inset:0;width:100%;height:1.25em;pointer-events:auto;cursor:pointer;opacity:0;color:white;background:#12182c;font:inherit}
+#routeName::after{content:" ▾";color:var(--y)}
+#selector div:focus-within{outline:2px solid var(--y);outline-offset:2px;border-radius:5px}
+#selector div:hover #routeName{color:var(--y)}
+#selector div{width:238px}#selector small{font-size:10px;letter-spacing:.09em;color:var(--y);margin-top:4px}
+#selector button{font-size:24px;width:43px;height:46px;background:#ffffff1c;color:var(--y)}
+#effect{font-size:clamp(20px,3vw,40px);font-style:italic;text-shadow:0 2px 5px black}
+#raceHome{color:var(--y)}
+#menuHome{display:block;margin:12px auto 0;padding:10px 20px;background:#263451;border:1px solid #ffffff45}
+#menu.modal{max-height:96dvh;overflow:auto;touch-action:auto;pointer-events:auto}
+#change{display:block;margin:14px auto 0;background:transparent;color:var(--y)}
+@media(max-width:900px){#selector,#effect{top:calc(var(--gap) + 76px)}#selector div{width:193px;font-size:14px}#selector button{width:35px;height:40px}}
+@media(max-width:640px){#selector,#effect{top:calc(var(--gap) + 126px)}}
+@media(max-height:520px){#selector,#effect{top:calc(var(--gap) + 51px)}#selector{padding:2px}#selector button{height:35px}.modal{padding:14px}}
+#ffa{display:block;margin:14px auto 0;padding:12px 22px;color:#78f1ff;border:1px solid #78f1ff80;font-size:15px}
+#menu.modal{white-space:normal;width:min(410px,92vw);box-sizing:border-box}
+.modal #ffa,.modal #hint{display:none}
+#menu.modal p{line-height:1.5}
+#pause.exit{font-size:24px;color:#ffdf29}
+@media(max-height:520px){#ffa{display:inline-block;margin-left:10px}#hint{display:none}}
+#profile{display:flex;align-items:center;gap:10px;width:260px;max-width:90vw;margin:0 auto 12px;padding:8px 14px;box-sizing:border-box;color:var(--y);pointer-events:auto}
+#nickname{font:inherit;color:white;min-width:0;width:100%;background:transparent;border:0;user-select:text;touch-action:auto;padding:4px}
+#nickname::placeholder{color:#ccd2df}
+.modal #profile{display:none}
+.racerName{position:fixed;top:0;left:0;font-size:13px;color:white;padding:4px 9px;border-radius:7px;background:#091028de;white-space:nowrap;max-width:30vw;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+#track{max-width:32vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:640px){#track{max-width:55vw}}
+#selector{max-width:98vw}#selector button{flex-shrink:0}#selector div{min-width:0}#selector #shuffle{color:#78f1ff}
+</style><link rel="stylesheet" href="garage.css">
+<dialog id="auth" aria-labelledby="authTitle">
+ <p id="authLoading" role="status">Загрузка…</p>
+ <form id="authForm" hidden>
+  <button id="accountClose" type="button" aria-label="Вернуться в игру" hidden>×</button>
+  <small>APEX <em>RUSH</em></small> <button id="authLanguage" class="language" type="button" aria-haspopup="dialog" aria-controls="languagePicker">Язык / Language</button>
+  <h1 id="authTitle">Аккаунты</h1>
+  <div id="authTabs"><button id="signIn" type="button">Мои аккаунты</button><button id="signUp" type="button">Создать аккаунт</button></div>
+  <div id="accountList" role="group" aria-label="Профили в этом браузере"></div>
+  <label id="nickLabel">Ник<input id="authNick" name="username" maxlength="16" autocomplete="username" placeholder="До 16 символов" required></label>
+  <div class="passwordField" id="passwordField">
+   <label id="passLabel" for="authPass">Пароль</label>
+   <input id="authPass" name="password" type="password" minlength="8" maxlength="128" autocomplete="current-password" placeholder="От 8 символов" required>
+   <button type="button" aria-controls="authPass">Показать</button>
+  </div>
+  <div class="passwordField" id="confirmLabel" hidden>
+   <label for="authRepeat">Повторите пароль</label>
+   <input id="authRepeat" type="password" autocomplete="new-password" maxlength="128">
+   <button type="button" aria-controls="authRepeat">Показать</button>
+  </div>
+  <div id="authStatus" role="status"></div>
+  <button id="authSubmit" type="submit">ВОЙТИ</button>
+  <p>Этот браузер запомнит вход. На общем ноутбуке выходите из аккаунта после игры. Восстановления пароля нет.</p>
+  <button type="button" id="logout" hidden>Выйти из аккаунта</button>
+ </form>
+</dialog>
+<canvas id="view"></canvas><main hidden>
+<header><div><strong id="brand">APEX <em>RUSH</em></strong><small id="track">Красный каньон</small></div>
+<section id="stats" class="panel"><div><small>Место</small><b><em id="rank">6</em> / <span id="total">6</span></b></div><div><small>Круг</small><b><em id="lap">1</em> / 5</b></div><div><small>Время</small><b id="time">00:00.00</b></div></section>
+<nav><button id="sound" aria-label="Звук"><svg viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3Z"/><path id="waves" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><button id="pause" aria-label="Пауза"><svg viewBox="0 0 24 24"><path d="M5 4h5v16H5zm9 0h5v16h-5z"/></svg></button></nav></header>
+<footer><canvas id="map" width="440" height="320"></canvas><div id="dash"><small><em id="gear"></em> · КМ/Ч</small><div id="speed">000</div><div id="bar"><div id="fill"></div></div>НИТРО<div id="nitro"><div id="fuel"></div></div></div></footer>
+<section id="selector"><button id="prev" aria-label="Предыдущая трасса">‹</button><div><span id="routeName"></span><small id="routeFeature"></small><small id="routeInfo"></small></div><button id="next" aria-label="Следующая трасса">›</button><button id="shuffle" aria-label="Случайная трасса" title="Случайная трасса">⚄</button></section>
+<div id="effect" hidden></div><div id="count"></div><div id="menu"><div id="message"></div><div id="profile" class="panel"><input id="nickname" aria-label="Ник" readonly tabindex="-1"></div><button id="garageOpen">ГАРАЖ</button> <button id="start">СТАРТ &nbsp; ❯❯</button><button id="ffa">ОНЛАЙН · КАЖДЫЙ ЗА СЕБЯ</button><div id="menuActions"><button id="friends">ТРЕЙДЫ И ДУЭЛИ</button><button id="accounts" aria-haspopup="dialog" aria-controls="auth">АККАУНТЫ</button><button id="menuLanguage" class="language" type="button" aria-haspopup="dialog" aria-controls="languagePicker">ЯЗЫК</button></div><button id="restart" hidden>Начать заново</button><button id="change" hidden>Случайная трасса ❯</button><div id="hint"><kbd>W A S D</kbd> Управление <kbd>Shift</kbd> Нитро <kbd>F5</kbd> Вид назад <kbd>Esc</kbd> Пауза</div></div>
+<div id="touch"><button data-key="ArrowLeft">◀</button><button data-key="ArrowRight">▶</button><button data-key="ShiftLeft">⚡</button><button data-key="ArrowDown">Тормоз</button><button data-key="ArrowUp">Газ</button></div>
+</main>
+<dialog id="languagePicker" aria-labelledby="languageTitle">
+ <div class="gTop"><strong id="languageTitle">Выбор языка</strong><button id="languageClose" aria-label="Закрыть" type="button">×</button></div>
+ <div id="languageOptions">
+  <button type="button" data-lang="ru" lang="ru">Русский</button>
+  <button type="button" data-lang="en" lang="en">English</button>
+ </div>
+</dialog>
+<script src="language.js"></script><script src="accounts.js"></script></html>
+
+
