@@ -32,6 +32,20 @@ const tracks=edit(read('tracks.js'),
  [/sessionStorage/g,'playerSaves()'])
 const game=edit(read('game.js'),
  ['new T.WebGLRenderer','makeRenderer'],
+ ['onresize=resize;resize();',`if(recording){
+ renderer.setSize(1280,720,false);camera.aspect=16/9;camera.updateProjectionMatrix();
+}else{onresize=resize;resize()}`],
+ ['loadTrack(initialTrack);','if(!recording)loadTrack(initialTrack);'],
+ ['onblur=()=>','if(!recording){\nonblur=()=>'],
+ ['function update(dt){','}\nfunction update(dt){'],
+ ['if(online){\n  for(const c of cars)if(!c.out)drive','if(online||recording){\n  for(const c of cars)if(!c.out)drive'],
+ ['if(!online)for(let i=1;i<=botCount;i++){','if(!online&&!recording)for(let i=1;i<=botCount;i++){'],
+ ['if(online){online.checkResult();return}', 'if(recording)return;\n if(online){online.checkResult();return}'],
+ ['function draw(){','function draw(renderFrame=true,shotCamera){'],
+ ['sky.position.copy(camera.position);','if(recording)shotCamera();\n sky.position.copy(camera.position);'],
+ ['hud(p);renderer.render','if(!recording)hud(p);if(renderFrame)renderer.render'],
+ ['let last=performance.now();','let last=recording?0:performance.now();'],
+ ['\ndraw();requestAnimationFrame(tick);','\nif(!recording){draw();requestAnimationFrame(tick);}'],
  ["'accounts','garageOpen','friends'","'ffa','garageOpen'"],
  ['return {o,lamps,flames,style,kitFocus}', 'return {o,lamps,flames,style,kitFocus,paint}'],
  ['trackId=theme=id;', "trackId=theme=id;playerSaves().setItem('track',String(id));"],
@@ -43,6 +57,9 @@ const garage=edit(read('garage.js'),
  ['new T.WebGLRenderer','makeRenderer'],
  [/ function canTrade\([\s\S]*?(?= function value\()/,''],
  ['inventory,valid,canTrade,trade,','inventory,valid,'],
+ [' apply();\n return {apply,reward',` if(recording)return {select(id){active=id;apply()}};
+ apply();
+ return {apply,reward`],
  ['const [min,max]=prizeLimits(level,laps);', "if(online||state!=='finish'||paid)return 0;\n  paid=true;\n  const [min,max]=prizeLimits(level,laps);"])
 const lang=edit(read('language.js'),
  [/ try\{if\(localStorage.*$/m," root.lang=playerProfile.storage.getItem(key)||'ru';"],
@@ -57,8 +74,14 @@ const startingGrid=online.match(/c.x=this.duel[^;]+;\s*c.s=[^;]+;/)[0].replace('
  .replace('i<3?0:-6','-6*Math.floor(i/3)')
 const applyInput=online.match(/controls.forEach\(\(key,i\)=>entry.input.*;/)[0]
 const rules=[compatible,'function place(c,i,total){'+startingGrid+'}','function decode(entry,data){'+applyInput+'}'].join('\n')
-const script=["(function(){'use strict'",source('profile'),'function boot(){\nlet animation,paid=false;',lang,tracks,
+const effects=edit(read('effects.js'),
+ ['const reduced=matchMedia','const reduced=!recording&&matchMedia'],
+ ['const w=innerWidth,h=innerHeight','const w=recording?1280:innerWidth,h=recording?720:innerHeight'],
+ ['return {draw,clear}', 'return {draw,clear,overlay}'])
+const script=["(function(){'use strict'",source('profile'),source('demo'),'function boot(){\nlet animation,paid=false;',lang,tracks,
  read('sound.js').replace('muted=false',"muted=playerSaves().getItem('muted')==='true'"),
- read('effects.js'),source('renderer'),game,garage,controls,rules,source('room'),'}\nboot()\n})()'].join('\n;\n')
+ effects.replaceAll('Math.random()', 'raceRandom()'),source('renderer'),game.replaceAll('Math.random()', 'raceRandom()'),
+ garage,source('shots'),controls,rules,source('room'),
+ '}\nif(recording)registerDemo();else boot()\n})()'].join('\n;\n')
 fs.mkdirSync('arena',{recursive:true})
 fs.writeFileSync('arena/index.html',page+'<script>/*\n'+read('three.LICENSE.txt')+'\n*/\n'+three+'</script>\n<script>\n'+script+'\n</script></body></html>\n')

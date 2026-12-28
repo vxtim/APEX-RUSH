@@ -1,5 +1,6 @@
 'use strict'
-const iu=globalThis.IUArena
+const recording=globalThis.IUArenaRecording===true
+const iu=recording?null:globalThis.IUArena
 const template=document.createDocumentFragment()
 for(const child of document.body.children)if(child.tagName!=='SCRIPT')template.append(child.cloneNode(true))
 const values=new Map()
@@ -38,7 +39,7 @@ function savePractice(){
 const playerProfile=window.playerProfile={id:'local',name:'Pilot',storage:{
  getItem:key=>values.get(key)??null,
  setItem(key,value){
-  if(values.get(key)===value)return
+  if(recording||values.get(key)===value)return
   values.set(key,value)
   if(!pending){pending=true;queueMicrotask(savePractice)}
  }

@@ -52,6 +52,7 @@ async function openGame(browser, phone, saved = {}) {
     page.locator('iframe').evaluate((el, code) => { el.srcdoc = code }, code)
   ])
   await frame.waitForFunction(() => !!globalThis.IUArenaTest)
+  assert.equal(await frame.evaluate(() => 'IUArenaDemo' in globalThis), false)
   const call = k => frame.evaluate(async key => await window.IUArenaTest[key](), k)
   const check = async () => {
     assert.equal(await frame.evaluate(() => window.__qa.blocked ?? ''), '')

@@ -275,7 +275,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 (function(){'use strict'
 ;
 'use strict'
-const iu=globalThis.IUArena
+const recording=globalThis.IUArenaRecording===true
+const iu=recording?null:globalThis.IUArena
 const template=document.createDocumentFragment()
 for(const child of document.body.children)if(child.tagName!=='SCRIPT')template.append(child.cloneNode(true))
 const values=new Map()
@@ -314,7 +315,7 @@ function savePractice(){
 const playerProfile=window.playerProfile={id:'local',name:'Pilot',storage:{
  getItem:key=>values.get(key)??null,
  setItem(key,value){
-  if(values.get(key)===value)return
+  if(recording||values.get(key)===value)return
   values.set(key,value)
   if(!pending){pending=true;queueMicrotask(savePractice)}
  }
@@ -329,6 +330,42 @@ iu?.on('room',({self,players})=>{
 })
 iu?.on('offline',()=>{connected=false;refreshRoom?.()})
 iu?.on('message',packet=>{if(connected)receive?.(packet)})
+;
+let seed=150
+function raceRandom(){
+ if(!recording)return Math.random()
+ seed=seed*16807%2147483647
+ return seed/2147483647
+}
+
+function registerDemo(){
+ document.body.inert=true
+ const scenes=[
+  ['copper-turn',0,5,'Торможение и резкий правый поворот',[[1,'hit']]],
+  ['pendulum',0,10,'Проскочить под возвращающимся маятником',[]],
+  ['turbo-strip',1,10,'Наехать на ускоритель и обойти катушку',[]],
+  ['inside-pass',1,10,'Сместиться внутрь и обогнать соперника',[]],
+  ['ice-pass',2,10,'На другой машине пройти по льду в горах',[]],
+  ['ice-exit',2,10,'Выйти на ускоритель между ледяными глыбами',[]],
+  ['last-bend',3,10,'Догнать соперника на выходе из поворота',[]],
+  ['photo-finish',3,5,'Включить нитро и пересечь черту бок о бок',[]]
+ ].map(([tag,act,beats,action,cues])=>({tag,act,beats,action,cues}))
+ // Register before allocating the WebGL context and building the first circuit.
+ let render
+ globalThis.IUArenaDemo={
+  bpm:150,
+  music:'Инструментальный электро-брейкбит. Удар на входе в вираж, пауза под маятником, синтезаторный бас на разгоне, ледяные клавиши и двойные барабаны до финиша.',
+  scenes,
+  async draw(sceneIndex,frameIndex,frameCount){
+   const scene=scenes[sceneIndex]
+   if(!scene||!Number.isInteger(frameIndex)||frameIndex<0||frameIndex>=frameCount||frameCount!==scene.beats*12)
+    throw new RangeError('Invalid recording frame')
+   render??=boot()
+   const offset=sceneIndex%2?scenes[sceneIndex-1].beats*12:0
+   return render(scene.act,offset+frameIndex)
+  }
+ }
+}
 ;
 function boot(){
 let animation,paid=false;
@@ -1541,9 +1578,9 @@ function createRaceEffects(){
  overlay.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none';
  $('view').after(overlay);
  const g=overlay.getContext('2d');
- const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const reduced=!recording&&matchMedia('(prefers-reduced-motion: reduce)').matches;
  const streaks=Array.from({length:64},()=>({
-  angle:Math.random()*Math.PI*2,offset:Math.random(),rate:1.4+Math.random()*1.7
+  angle:raceRandom()*Math.PI*2,offset:raceRandom(),rate:1.4+raceRandom()*1.7
  }));
  const glow=texture(64,64,ctx=>{
   const grad=ctx.createRadialGradient(32,32,0,32,32,32);
@@ -1610,9 +1647,9 @@ function createRaceEffects(){
   for(let i=0;i<count;i++){
    const s=sparks[sparkIndex++%sparks.length];
    s.p.copy(origin);
-   const angle=Math.random()*Math.PI*2,r=2+Math.random()*9;
-   s.v.set(Math.cos(angle)*r,1+Math.random()*7,Math.sin(angle)*r);
-   s.life=.25+Math.random()*.46;
+   const angle=raceRandom()*Math.PI*2,r=2+raceRandom()*9;
+   s.v.set(Math.cos(angle)*r,1+raceRandom()*7,Math.sin(angle)*r);
+   s.life=.25+raceRandom()*.46;
    s.blue=blue;
   }
  }
@@ -1712,7 +1749,7 @@ function createRaceEffects(){
   h.previous=next;
  }
  function screen(dt){
-  const w=innerWidth,h=innerHeight;
+  const w=recording?1280:innerWidth,h=recording?720:innerHeight;
   if(overlay.width!==w||overlay.height!==h){overlay.width=w;overlay.height=h}
   g.clearRect(0,0,w,h);
   speed+=((player.nitro?1:clamp((player.v-52)/34,0,.55))-speed)*(1-Math.exp(-dt*10));
@@ -1748,10 +1785,10 @@ function createRaceEffects(){
   screen(dt);
  }
  clear();
- return {draw,clear};
+ return {draw,clear,overlay};
 }
 ;
-const accelerated=(()=>{
+const accelerated=recording||(()=>{
  const probe=document.createElement('canvas')
  const gl=probe.getContext('webgl2',{failIfMajorPerformanceCaveat:true})||probe.getContext('webgl',{failIfMajorPerformanceCaveat:true})
  if(!gl)return false
@@ -1838,7 +1875,9 @@ function resize(){
  renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);
  camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
 }
-onresize=resize;resize();
+if(recording){
+ renderer.setSize(1280,720,false);camera.aspect=16/9;camera.updateProjectionMatrix();
+}else{onresize=resize;resize()}
 const course=new T.Group();
 scene.add(course);
 const clamp=T.MathUtils.clamp,wrap=x=>(x%1+1)%1,startLine=36;
@@ -2341,7 +2380,7 @@ function reset(keepGrid=false){
  raceBotLevel=botLevel;
  skill=(raceBotLevel-1)/9;
  if(!online){
-  if(!keepGrid)botCount=selectedBots||autoMinBots+Math.floor(Math.random()*(maxBots-autoMinBots+1));
+  if(!keepGrid)botCount=selectedBots||autoMinBots+Math.floor(raceRandom()*(maxBots-autoMinBots+1));
   $('total').textContent=botCount+1;
  }
  $('track').textContent=trackLabel();
@@ -2350,7 +2389,7 @@ function reset(keepGrid=false){
   const lane=i?((i-1)%3-1)*5:0;
   Object.assign(c,{s:Math.ceil(i/3)*7.5,x:lane,v:0,done:false,hits:new Map(),slip:0,
    out:!online&&i>botCount,lane});
-  if(i&&!online&&!keepGrid)c.pace=1+Math.random()*4;
+  if(i&&!online&&!keepGrid)c.pace=1+raceRandom()*4;
  });
 }
 const routePicker=document.createElement('select');
@@ -2408,7 +2447,7 @@ function loadTrack(id){
  }
  updateDistance();
 }
-loadTrack(initialTrack);
+if(!recording)loadTrack(initialTrack);
 $('prev').onclick=()=>selectTrack(-1);
 $('next').onclick=()=>selectTrack(1);
 $('shuffle').onclick=randomTrack;
@@ -2453,6 +2492,7 @@ function startRace(){
  play();
 }
 $('start').onclick=startRace;$('restart').onclick=()=>play(true);$('pause').onclick=pause;
+if(!recording){
 onblur=()=>{keys={};if(!online&&state!=='paused')pause()};
 onkeydown=e=>{
  if(e.code==='F5'&&!e.ctrlKey&&!e.altKey&&!e.metaKey){
@@ -2486,16 +2526,17 @@ for(const b of document.querySelectorAll('[data-key]')){
  b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys[b.dataset.key]=true};
  b.onlostpointercapture=()=>keys[b.dataset.key]=false;
 }
+}
 function update(dt){
  if(online&&(!online.host||!connected))return;
  if(state==='count'){clock-=dt;if(clock<=0)state='race';return}
  if(state!=='race')return;
  elapsed+=dt;
  const p=player;
- if(online){
+ if(online||recording){
   for(const c of cars)if(!c.out)drive(c,dt,c===player?keys:c.input);
  }else drive(p,dt,keys);
- if(!online)for(let i=1;i<=botCount;i++){
+ if(!online&&!recording)for(let i=1;i<=botCount;i++){
  const c=cars[i];
  if(respawn(c))continue;
  const bend=Math.abs(frame(c.s+22).f.dot(frame(c.s+12).right));
@@ -2536,6 +2577,7 @@ function update(dt){
   if(!i&&impulse>1)audio?.impact(Math.min(1,impulse/14));
  }
  }
+ if(recording)return;
  if(online){online.checkResult();return}
  if(p.s>=end){
  state='finish';let best=elapsed;
@@ -2567,7 +2609,7 @@ function hud(p){
  map.beginPath();map.arc(...xy(point(cars[i].s)),rival?8:14,0,2*Math.PI);map.fillStyle=rival?'#fff':'#ffdc11';map.lineWidth=4;map.strokeStyle='#131726';map.fill();map.stroke();
  }
 }
-function draw(){
+function draw(renderFrame=true,shotCamera){
  animateHazards();
  $('effect').hidden=state!=='race'||elapsed>=effectUntil;
  if($('garageOpen'))$('garageOpen').hidden=!['ready','finish'].includes(state);
@@ -2599,13 +2641,14 @@ function draw(){
  camera.position.copy(F.at(p.x*.94,3.36)).addScaledVector(F.f,-dist*viewDirection);
  camera.lookAt(F.at(p.x*.87,.53).addScaledVector(F.f,5.3*viewDirection));
  camera.fov+=((p.nitro?71:58+p.v*.08)-camera.fov)*.12;camera.updateProjectionMatrix();
+ if(recording)shotCamera();
  sky.position.copy(camera.position);
  audio?.updateSound();
  effects.draw();
- hud(p);renderer.render(scene,camera);
+ if(!recording)hud(p);if(renderFrame)renderer.render(scene,camera);
  online?.drawNames(p);
 }
-let last=performance.now();
+let last=recording?0:performance.now();
 function tick(now){
  const dt=Math.min(.1,(now-last)/1000);last=now;
  if($('garage')?.open){animation=requestAnimationFrame(tick);return}
@@ -2613,7 +2656,7 @@ function tick(now){
  online?.tick(now);
  draw();animation=requestAnimationFrame(tick);
 }
-draw();animation=requestAnimationFrame(tick);
+if(!recording){draw();animation=requestAnimationFrame(tick);}
 ;
 'use strict';
 window.Garage=(()=>{
@@ -2992,6 +3035,7 @@ window.Garage=(()=>{
  };
  $('gClose').onclick=()=>dialog.close();
  dialog.onclose=()=>$('garageOpen').blur();
+ if(recording)return {select(id){active=id;apply()}};
  apply();
  return {apply,reward,inventory,valid,
   describe:({id,mods},full=false)=>{
@@ -3009,6 +3053,100 @@ window.Garage=(()=>{
   get active(){return active}
  };
 })();
+;
+// Each act is a continuous excerpt. Only the opening grid and race clock
+// are staged. Both drivers then use the game's throttle, steering and collisions.
+if(recording)return makeRecording()
+
+function makeRecording(){
+ // Course materials are cached across races. Their creation order changes
+ // on reload, so break depth ties by mesh order instead of material ID.
+ renderer.setOpaqueSort((a,b)=>a.id-b.id)
+ const canvas=document.createElement('canvas')
+ canvas.width=1280
+ canvas.height=720
+ const ctx=canvas.getContext('2d',{alpha:false,willReadFrequently:true})
+ let act=-1,index
+ function grid(c,s,x,v){
+  Object.assign(c,{s,x,v,gear:3,rpm:gears[3]*v,throttle:1,out:false,input:{}})
+ }
+ function start(n){
+  act=n
+  index=-1
+  seed=150+n
+  selectedBots=1
+  lapCount=1
+  const id=n<2?12:1
+  if(trackId!==id)loadTrack(id)
+  else reset()
+  Garage.select(n<2?0:16)
+  state='race'
+  camera.fov=61
+  const rival=cars[1]
+  rival.out=true
+  if(n===0){
+   grid(player,2122,1.4,38)
+   // The head clears the roof at the trailing edge of the collision zone.
+   elapsed=53.56
+  }else if(n===1){
+   grid(player,2335,2.3,30)
+   grid(rival,2381,8.7,33)
+   elapsed=63.64
+  }else if(n===2){
+   grid(player,992,-5,34)
+   elapsed=26
+  }else{
+   grid(player,end-270.45,0,34)
+   grid(rival,end-265,6.9,34)
+   elapsed=65
+  }
+ }
+ function steer(c,x){
+  const d=x-c.x-c.vx*.16
+  return {KeyW:true,KeyD:d>.18,KeyA:d<-.18}
+ }
+ function step(){
+  const beat=++index/12
+  const rival=cars[1]
+  if(act===0){
+   keys=steer(player,beat<1?1.4:beat<10?4.5:7.5)
+   keys.Space=beat>=1&&beat<2
+  }else if(act===1){
+   keys=steer(player,beat<4?2.3:beat<7?-5:beat<10.5?0:beat<14?-7:5)
+   rival.input=steer(rival,beat<7?8.7:beat<12?4:7)
+  }else if(act===2){
+   keys=steer(player,beat<8?-5:beat<13?0:6)
+  }else{
+   keys=steer(player,beat<3?0:-4)
+   keys.ShiftLeft=beat>=10
+   rival.input=steer(rival,beat<7?6.9:-1)
+  }
+  for(let i=0;i<4;i++)update(1/120)
+ }
+ function shotCamera(){
+  const F=frame(player.s)
+  function follow(side,height,back,look,aim,fov){
+   camera.position.copy(F.at(player.x+side,height)).addScaledVector(F.f,-back)
+   camera.lookAt(F.at(player.x+aim,1).addScaledVector(F.f,look))
+   camera.fov=fov
+   camera.updateProjectionMatrix()
+  }
+  if(act===0&&index>=60&&index<96)follow(4,1.55,6,2,-.45,62)
+  if(act===1&&index>=120)follow(-3,4,8,5,2,64)
+  if(act===2&&index<120)follow(2.2,3,6.5,4,0,60)
+  if(act===3&&index>=120){
+   if(index<156)follow(0,2.5,6.8,4,1,66)
+   else follow(-6,4.3,4,0,1,59)
+  }
+ }
+ return (n,target)=>{
+  if(n!==act||target<=index)start(n)
+  while(index<target){step();draw(index===target,shotCamera)}
+  ctx.drawImage(renderer.domElement,0,0)
+  ctx.drawImage(effects.overlay,0,0)
+  return canvas
+ }
+}
 ;
 const controls=['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyA','KeyS','KeyD','ShiftLeft','ShiftRight','Space'];
 const fields=['s','x','v','vx','shove','boost','nitro','rpm','shift','throttle','curb','skid','steer','roll','pitch','brake','out','respawnAt'];
@@ -3190,6 +3328,6 @@ globalThis.IUArenaTest={
 }
 ;
 }
-boot()
+if(recording)registerDemo();else boot()
 })()
 </script></body></html>

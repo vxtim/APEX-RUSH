@@ -1,4 +1,4 @@
-const accelerated=(()=>{
+const accelerated=recording||(()=>{
  const probe=document.createElement('canvas')
  const gl=probe.getContext('webgl2',{failIfMajorPerformanceCaveat:true})||probe.getContext('webgl',{failIfMajorPerformanceCaveat:true})
  if(!gl)return false
